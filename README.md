@@ -4,110 +4,43 @@ An intelligent waste classification and recycling material detection platform po
 
 ## Project Description
 
-**Waste Lens** is an AI-powered visual waste sorting and material auditing web application. Users can upload an image, load a sample image, or capture a live photo via camera to detect visible discarded items, view an interactive material composition breakdown, identify special handling requirements, and export the results as CSV or tab-delimited text.
+**Waste Lens** is an easy-to-use smart assistant for sorting trash and recyclables. You simply upload a photo, take a picture with your camera, or try the built-in sample photo. Within seconds, the app looks at the image, identifies every piece of waste it sees, shows a visual chart of what the pile is made of, warns you if anything needs special care, and lets you download the results as a spreadsheet.
 
-### Tech Stack
-- **Frontend**: React 18 (`react`, `react-dom`), Vite 6 (`vite`, `@vitejs/plugin-react`), TypeScript / JSX, Recharts (`recharts`) for interactive donut and horizontal bar charts, Lucide React (`lucide-react`) for icons, and custom CSS (`src/styles.css`).
-- **Backend & API**: Node.js, Express 4 (`express`), Multer (`multer` with memory storage up to 25 MB), `dotenv`, `tsx`, and `esbuild`.
-- **Deployment & Hosting**: Pre-configured for Vercel with Serverless Functions (`/api/index.ts`, `/api/classify.ts`, `/api/health.ts`) and static `dist/` output, plus `server.ts` for local development and standalone Node.js hosting.
+### What It's Built With (In Plain English)
+- **The Website You See**: Built with modern web tools (**React**, **Vite**, and **Recharts**) that make the page fast, responsive, and able to draw clear donut and bar charts of your waste breakdown.
+- **The Behind-the-Scenes Engine**: Powered by a lightweight **Node.js** and **Express** server that receives your photo securely and hands it off to the AI for inspection.
+- **Online Hosting**: Ready to run on **Vercel**, a cloud platform that hosts both the website and the behind-the-scenes image processor automatically.
 
-### Secret & Environment Variables
-- **`GEMINI_API_KEY`** *(Required)*: Server-side Google Gemini API key used by `/api/classify` and `/api/health` to authenticate requests to the Gemini Vision API. Defined in `.env` locally (see `.env.example`) or configured in Vercel Project Environment Variables. No client-side API secrets are exposed.
-- **`NODE_ENV`** *(Optional)*: Standard Node environment flag (`production` vs development) used in `server.ts` to switch between Vite dev middleware and serving static `dist/` build assets.
+### Secret Keys Needed
+- **Google Gemini API Key (`GEMINI_API_KEY`)**: Think of this as a private password that lets the app talk to Google's AI service. It stays hidden safely on the server (never shown in the browser).
+- **Environment Mode (`NODE_ENV`)**: An optional setting that simply tells the app whether it is running in test mode on your computer or live on the internet.
 
-### Technology Used to Classify Waste
-- **Google Gemini Multimodal Vision (`@google/genai` SDK)**: Uploaded images are buffered in memory via Multer, encoded as base64 `inlineData`, and sent to `ai.models.generateContent` alongside a structured engineering prompt (`CLASSIFICATION_PROMPT` in `server/app.ts`).
-- **Model Fallback Chain**: Automatically attempts classification across `gemini-3.5-flash`, `gemini-3.7-flash`, `gemini-3.6-flash`, `gemini-3.8-flash`, and `gemini-flash-latest`.
-- **Structured Parsing & Non-Waste Safeguard**: Returns `NO_WASTE_DETECTED` when images contain no trash (e.g., portraits, clean rooms, documents) to prevent false positives; otherwise outputs structured CSV rows (`Item_Description`, `Category`, `Visual_Volume_Percentage`, `Confidence_Score`, `Requires_Special_Handling`, `Reasoning`) parsed on the server.
+### How the AI Identifies Waste
+- **Smart Image Recognition**: When you submit a photo, the app sends it to **Google Gemini Vision** (specifically the **Gemini Flash** AI models). Just like a recycling expert looking at a photo, the AI inspects what is inside.
+- **Built-in Backup Models**: If the main AI model (`gemini-3.5-flash`) is busy or unavailable, the app automatically tries backup Gemini Flash models so your request still works smoothly.
+- **False-Alarm Protection**: If you accidentally upload a selfie, a pet photo, or a clean room with no trash, the AI recognizes that there is no waste in the picture and tells you politely instead of guessing wrong items.
+- **Detailed Breakdown**: For real waste photos, the AI lists each item, estimates how much space it takes up (adding up to 100%), notes how confident it is, and flags if special handling is needed (such as broken glass, electronics, or medicine).
 
-### Database Used
-- **None (Stateless / In-Memory Architecture)**: Waste Lens does not use a persistent database. Uploaded images are stored temporarily in server RAM (`multer.memoryStorage()`), processed on the fly by Gemini AI, and classification results live strictly in client-side React state with on-demand CSV download and clipboard export.
+### Where Data Is Stored (Database)
+- **No Database Used (Complete Privacy)**: Waste Lens does **not** save your photos or results in a database. Your image is only held briefly in temporary computer memory while the AI looks at it, and your results stay only on your screen until you download them or close the page.
 
-### Waste Categories
-Visible waste items are classified into the following 9 categories:
-1. **`plastic`** — Plastic bottles, crates, packaging, and containers
-2. **`metal`** — Cans, scrap metal, foil, and metallic items
-3. **`paper`** — Cardboard, paper packaging, and paper products
-4. **`glass`** — Glass bottles, jars, and fragments
-5. **`organic`** — Food waste and biodegradable organic matter
-6. **`non-recyclable`** — Heavily soiled recyclable items, hazardous materials, or unrecoverable trash
-7. **`e-waste`** — Electronics, cables, and electronic components
-8. **`expired drugs`** — Medicine blister packs, pills, and pharmaceutical waste
-9. **`other`** — Clearly visible waste items that cannot be mapped to any category above
+### The 9 Waste Categories
+The app sorts everything it finds into one of these 9 easy-to-understand groups:
+1. **Plastic** — Bottles, bags, food containers, crates, and plastic packaging
+2. **Metal** — Soda cans, tin foil, scrap metal, and metal lids
+3. **Paper** — Cardboard boxes, newspapers, paper bags, and wrappers
+4. **Glass** — Glass bottles, jars, and broken glass pieces
+5. **Organic** — Leftover food, fruit peels, yard waste, and compostable items
+6. **Non-Recyclable** — Dirty/food-soaked recyclables or dangerous items that cannot go in standard recycling
+7. **E-Waste** — Old electronics, wires, chargers, and batteries
+8. **Expired Drugs** — Old medicine bottles, pill blister packs, and loose pills
+9. **Other** — Any clearly visible trash that does not fit into the groups above
 
 ## Features
 - **Multimodal AI Classification**: Visual waste detection powered by Google Gemini models (`gemini-3.5-flash`, `gemini-3.7-flash`, `gemini-3.6-flash`).
 - **Non-Waste Detection**: Accurately recognizes non-waste scenes (portraits, selfies, landscapes) without hallucinating garbage entries.
 - **Detailed Material Breakdown**: Classifies items into Plastic, Metal, Paper, Glass, Organic, E-Waste, Expired Drugs, and Non-Recyclable with volume percentages and handling instructions.
 - **Exporting**: One-click CSV download and clipboard export.
-
-## Architecture
-
-### System Overview
-
-```text
-+-----------------------------------------------------------------------------------+
-|                                CLIENT (Browser / SPA)                             |
-|  React 18 + Vite 6  (/src/main.tsx -> /src/App.jsx)                               |
-|                                                                                   |
-|  [Input Sources]                    [Visualization & Export]                      |
-|   • Drag & Drop / File Picker        • WasteDistributionChart (Recharts Donut/Bar)|
-|   • Camera Capture (WebRTC+Canvas)   • Results Table + Category Badges            |
-|   • Sample Image (/west4.jpg)        • Non-Waste Notice Card                      |
-|                                      • CSV File Export & Clipboard Copy           |
-+-----------------------------------------+-----------------------------------------+
-                                          |
-                                          | POST /api/classify (multipart/form-data)
-                                          | GET  /api/health
-                                          v
-+-----------------------------------------------------------------------------------+
-|                         ROUTING & RUNTIME LAYER                                   |
-|                                                                                   |
-|  [Vercel Production (vercel.json)]        [Local Dev / Node Server (server.ts)]   |
-|   • /api/* -> /api/*.ts Serverless         • Express on 0.0.0.0:3000              |
-|     (bodyParser: false, maxDuration: 60)   • Dev: Vite middleware (hmr: false)    |
-|   • /*     -> dist/index.html (SPA)        • Prod: Static dist/ + SPA fallback    |
-+-----------------------------------------+-----------------------------------------+
-                                          |
-                                          v
-+-----------------------------------------------------------------------------------+
-|                    BACKEND API & AI PIPELINE (/server/app.ts)                     |
-|                                                                                   |
-|  1. Express Router (createApiApp)                                                 |
-|     └─> Multer Memory Storage (RAM buffer, max 25 MB, no disk/DB persistence)     |
-|                                                                                   |
-|  2. Multimodal Request Builder                                                    |
-|     └─> Base64 inlineData (image) + CLASSIFICATION_PROMPT                         |
-|                                                                                   |
-|  3. Gemini Model Fallback Loop (@google/genai SDK + process.env.GEMINI_API_KEY)   |
-|     └─> gemini-3.5-flash -> 3.7-flash -> 3.6-flash -> 3.8-flash -> flash-latest   |
-|                                                                                   |
-|  4. Two-Stage Prompt Decision & Parser                                            |
-|     ├─> Stage 1 (NO_WASTE_DETECTED) -> JSON { noWaste: true, message, rows: [] }  |
-|     └─> Stage 2 (Valid CSV) -> parseCSV() -> JSON { rows: [...], model }          |
-+-----------------------------------------+-----------------------------------------+
-                                          |
-                                          v
-+-----------------------------------------------------------------------------------+
-|                        EXTERNAL AI SERVICE                                        |
-|  Google Gemini Vision API (ai.models.generateContent)                             |
-+-----------------------------------------------------------------------------------+
-```
-
-### AI Classification Pipeline (`server/app.ts`)
-`CLASSIFICATION_PROMPT` enforces a two-stage structured inference contract with Gemini Vision:
-1. **Stage 1 — Non-Waste Gatekeeper**: Checks if visible waste, litter, scrap, or recyclables exist. For non-waste scenes (e.g., selfies, portraits, animals, clean rooms, documents), the model returns `NO_WASTE_DETECTED: <explanation>`, preventing hallucinated rows.
-2. **Stage 2 — Categorization & CSV Serialization**: Classifies every visible waste item into one of the 9 categories (`plastic`, `metal`, `paper`, `glass`, `organic`, `non-recyclable`, `e-waste`, `expired drugs`, `other`), applies domain rules for soiled/hazardous/electronic/medical waste, estimates `Visual_Volume_Percentage` summing to `100`, and outputs CSV parsed into JSON by `parseCSV()`.
-
-### Layer Responsibilities
-
-| Layer | Key Files | Responsibility |
-| :--- | :--- | :--- |
-| **Presentation (UI)** | `src/App.jsx`, `src/components/WasteDistributionChart.jsx`, `src/styles.css` | Manages file/camera state, sends `FormData` to `/api/classify`, renders Recharts donut/bar aggregations by category, and handles CSV/clipboard export. |
-| **Serverless Bridge** | `api/index.ts`, `api/classify.ts`, `api/health.ts`, `vercel.json` | Exposes the Express app as Vercel functions with `bodyParser: false` so Multer can process multipart uploads directly. |
-| **Local / Container Entry** | `server.ts`, `vite.config.js` | Boots Express on port `3000`, attaches Vite middleware in development, and serves `dist/` in production. |
-| **Core API & AI Engine** | `server/app.ts` | Configures Multer (`memoryStorage`), validates `GEMINI_API_KEY`, executes the Gemini model fallback loop, and parses responses. |
-| **Storage / State** | *Stateless (In-Memory)* | No database is used; image buffers live temporarily in server RAM during the request, and classification state lives in React memory. |
 
 ## Deploying on Vercel
 
